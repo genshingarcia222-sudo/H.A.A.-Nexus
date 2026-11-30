@@ -181,6 +181,45 @@ test("no authoring-pipeline metadata leaks into a candidate", () => {
   }
 });
 
+test("every candidate still declares itself MACHINE_DRAFTED under a machine author", () => {
+  // Why this is pinned here rather than left to the corpus validator.
+  //
+  // `docs/KNOWLEDGE_ARCHITECTURE.md` §3 says `synthetic` and `source` are "the
+  // two that cannot be left unset: every migrated record is machine-drafted and
+  // must carry `synthetic: true` ... or the corpus claims an authority it does
+  // not have." The requirement is right. The field named cannot carry it: in
+  // contract B `synthetic` lives on `CaseContextSchema` (the CONTEXT family),
+  // NOT on `recordHeaderShape`, and every family schema is `.strict()` - so a
+  // TASK or ITEM carrying `synthetic` is rejected, and no candidate carries it
+  // because none can.
+  //
+  // What actually carries the claim is `provenance.generationMethod`, which is
+  // on the header and survives the transform. The §3 guarantee therefore holds
+  // through a different field, and this test is what keeps it holding. A
+  // migrated record that stopped declaring machine authorship would be
+  // presenting generated clinical training content as something else, which is
+  // the exact failure §3 was written to prevent. `kb-validate.mjs`'s
+  // MACHINE-PROVENANCE rule checks the authored corpus; nothing checked that
+  // the declaration SURVIVES migration.
+  let checked = 0;
+  for (const r of results) {
+    const c = r.candidate;
+    if (!c) continue;
+    assert.equal(
+      c.provenance?.generationMethod,
+      "MACHINE_DRAFTED",
+      `${r.id} does not declare MACHINE_DRAFTED provenance`
+    );
+    assert.ok(
+      typeof c.provenance?.authoredBy === "string" && c.provenance.authoredBy.startsWith("machine:"),
+      `${r.id} does not record a machine author`
+    );
+    assert.equal(c.synthetic, undefined, `${r.id} carries synthetic, which .strict() rejects`);
+    checked++;
+  }
+  assert.equal(checked, 432, `expected all 432 records checked, got ${checked}`);
+});
+
 console.log("\nthe engine invents nothing");
 
 test("no candidate acquires a field contract A cannot supply", () => {

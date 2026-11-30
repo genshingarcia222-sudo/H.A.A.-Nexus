@@ -8,6 +8,36 @@ This branch is not merged into `main`, and the corpus is not live. No applicatio
 file was modified: no loader, no `packages/nexus-core` schema, no entitlement
 code, no Assessment logic, nothing under `content/`, nothing in `.nexus/`.
 
+## Where the gate stands — 2026-11-30, re-measured on this lane
+
+**114 of 432 migrate today. PR #30 would make it 408, with 24 blocked. The
+verdict is unchanged: DO NOT MERGE YET, and criterion 2 still fails.**
+
+**What moved.** O9 was implemented on 2026-10-16 (PRs #28, #29) and the 114
+free-text records migrate as `TASK`. The four unsourceable fields were **ITEM**
+requirements that never applied to a task, so nothing was weakened to get there.
+Re-derived here: 114 TASK / 318 ITEM, 0 of 318 carrying any of the four.
+
+**What has not moved, and this is the part that matters for the gate.** The
+migration is still **partial**, so integrating now would carry unmigrated
+records onto `main` and narrow O6 exactly as before. A 114-of-432 migration is
+not "the migrated result" the prescribed ordering asks for, and neither is
+408-of-432 while 24 remain.
+
+**The 24 are the oldest blocker in this file wearing a new name.** Measured: the
+records PR #30 blocks are **identical** to this lane's `EXTERNAL_AUTHORITY`
+population — the 24 that `kb-record.schema.json` has capped at
+`candidate_needs_source_verification` since KB-001. They are **B1** and **O3**,
+not a contract gap, and they are dischargeable only by source verification or by
+an explicit owner decision on how contract B represents that status. So the
+final 24 of any complete migration wait on the absent source material, which is
+where this lane has been blocked from the beginning.
+
+**And review still gates everything.** 0 of 432 approved, unchanged. O9's own
+rule — an unreviewed open-response item cannot become production-eligible — binds
+the 114, and PR #30's drafts are drafts by construction. **B2** remains the
+binding constraint on the whole corpus, and no migration changes that.
+
 ## Two of the five migration blockers have moved — 2026-10-15 (later)
 
 The section below recorded `migratable today: 0 of 432` and five named

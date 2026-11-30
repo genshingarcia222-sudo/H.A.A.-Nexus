@@ -2,6 +2,116 @@
 
 Append-only. Entries are not rewritten; a correction is a new entry.
 
+## 2026-11-30 — a rebuilt container, the migration at 114, and three findings re-derived from the repository
+
+**This session's container was rebuilt and the checkout came back on `main` at
+`fc989b3` with an empty working tree.** Work from the 2026-10-16 round that had
+not been pushed was gone. Nothing pushed was lost: the lane is still
+**`55b7bfd`** and this lane's own last commit `fd07328` is contained in it.
+**Everything below was re-measured from the repository rather than recovered
+from memory**, which is the charter's rule and the reason it is the rule.
+
+`nexus-sync start` **exits 1**: no local device identity, which CLAUDE.md
+forbids guessing, so `finalize` cannot run and remote sync is verified by SHA
+and tree hash instead. It also reports DEVICE-01's **P9-011 as STALE** (owner
+idle ~1109h, 12h threshold). Takeover is permitted under RECOVERY_PROTOCOL Case
+H and **was not taken**: P9-011 is the PHASES BUILDING lane's task, not this
+workstream's.
+
+### The state of the migration, re-derived
+
+| Measured here | Count |
+|---|---|
+| records | 432 |
+| free-text migrating as TASK | **114** |
+| choice-based, still blocked | **318** |
+| of the 318, carrying `skillArea` / `learningObjective` / `questionType` / `source` | **0 each** |
+| TASK-required fields missing on any of the 114 | **0** on each of id, revision, contentStatus, reviewStatus, provenance, domain, prompt, expectedOutput |
+| O4 crosswalk on the 318 | 42 ambiguous + 276 verified |
+| approved | **0 of 432** |
+
+Engine reports 114 of 432 migratable; `kb-migrate.test` 23/23. The four
+remaining blockers all need authoring judgement or human verification, and O9
+explicitly prohibits mapping `goldBehavior` onto `learningObjective`.
+
+### Finding 1 — two records about the migration invite a wrong fix (B10)
+
+**(a) The `source` blocker's reason has gone stale.** The engine still tells all
+318 that the archive is *"ABSENT from the repository (O3), so there is no
+citation to carry"*. O3 was recovered on 2026-10-15 and
+`source/archive-v1-reference.json` carries `sourceId: NEXUS-KB-ARCHIVE-V1.0` —
+so read literally, that reason says the blocker is now dischargeable. It is not,
+and the real reason is stronger: all 432 records carry
+`generationMethod: MACHINE_DRAFTED`, `authoredBy: machine:…`,
+`generatorVersion: kb-generate/1.0.0` and a `generatorSeed` naming a
+**template**. **These records were generated from templates, not transcribed
+from the archive.** The archive is not their source; citing it would fabricate
+provenance.
+
+**(b) §3's `synthetic` requirement names a field that cannot carry it.**
+§3 says `synthetic` and `source` *"cannot be left unset … or the corpus claims
+an authority it does not have."* The requirement is right; the field is wrong.
+In contract B `synthetic` is on `CaseContextSchema` (CONTEXT family), not on
+`recordHeaderShape`, and every family schema is `.strict()` — so a TASK or ITEM
+carrying it is rejected, and 0 of 432 carry it because none can. What carries
+the claim is `provenance.generationMethod`.
+
+**The guard, added here.** `kb-migrate.test.mjs` 23 → **24 tests**: every one of
+the 432 candidates must declare `MACHINE_DRAFTED` under a `machine:` author and
+carry no `synthetic` key. `kb-validate.mjs`'s `MACHINE-PROVENANCE` rule checks
+the authored corpus; nothing checked that the declaration **survives
+migration**, and a migrated record that stopped declaring it would present
+generated clinical training content as something else — the exact failure §3
+exists to prevent. **Mutation-checked twice** (claiming `HUMAN_AUTHORED`;
+naming a person as author) and each fails exactly one test in the suite: this
+one.
+
+### Finding 2 — PR #30 assessed, and one thing it claims is not where it thinks (B11)
+
+PR #30 is open against this lane, based on `55b7bfd`, and would take the
+migration to **408 of 432** by giving the 294 incomplete choice-based records an
+`ITEM_DRAFT` family — rather than relaxing the ITEM schema or inventing the four
+fields, both of which it considered and rejected for the right reasons.
+**Verified read-only in a throwaway worktree; not merged, closed or modified.**
+Every count re-derived here and all agree exactly: 294 `candidate` + 24
+`candidate_needs_source_verification` = 318; unresolved-by-field 294 ×4 plus
+`difficultyLevel` 42; 252 verified levels carried; 954 of 1,287 choice objects
+carrying `trapType`. All its gates green on its tree.
+
+**What this lane found:** the engine's own `unresolved.length === 0` branch is
+**unreachable on this corpus**. Disabling it changes no count and **no `.mjs`
+test catches it** — mutation-verified. The guarantee is real but lives in the
+typed contract (`unresolved: z.array(…).min(1)` on a `.strict()` `ITEM_DRAFT`,
+staged in a separate `itemDrafts` array). **Verified by reading that schema, not
+by running it:** this container has no `node_modules`, so
+`itemDraftMigration.test.ts` was not executed here and its 326 lines are
+unverified by this lane. A check that cannot fail proves nothing, and saying
+which checks were *run* and which were *read* is the difference between those
+two states.
+
+### Finding 3 — the 24 blocked records are an old blocker, not a new one (B12)
+
+The set with `contentStatus: candidate_needs_source_verification` and the set
+with `evidenceBasis: EXTERNAL_AUTHORITY` are **identical**: 24 records, 0 in
+either direction only, all choice-based. So PR #30's 24 are not an arbitrary
+remainder — they are the same 24 this lane's schema has always capped below
+`candidate`, the population **B1** and **O3** are about. They are dischargeable
+only by source verification or an explicit owner decision on the status
+mapping, not by anything this lane can add.
+
+### Pull request state, read from the API
+
+#23, #24, #25, #27, #28 and #29 are **merged** into the lane. **#26 was closed
+without merging.** Open: **#21** (this lane → `main`, still gated), **#22** (the
+stranded 2026-10-01 changelog record, still CLEAN, recommendation still to take
+it) and **#30**. `main` is unchanged at `fc989b3` since 2026-10-16.
+
+### What this session did not do
+
+Did not execute or extend the migration. Did not merge, close or modify PR #21,
+#22 or #30. Did not take over the stale P9-011 task. Did not touch the records,
+the manifest, the schema, any registry, or `.nexus/`.
+
 ## 2026-10-15 (later) — B9 was fixed, and the charter registry proves the fix independently
 
 The lane head moved without this session: `origin/feat/knowledgebase-expansion`
